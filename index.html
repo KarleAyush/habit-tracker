@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Habit Dashboard</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+
+body{
+font-family:Segoe UI;
+background:linear-gradient(135deg,#e8f4f7,#d7e7ec);
+padding:20px;
+}
+
+h1{
+text-align:center;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:10px;
+margin-bottom:20px;
+box-shadow:0 4px 12px rgba(0,0,0,0.08);
+}
+
+input{
+padding:8px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+button{
+background:#2a9d8f;
+border:none;
+padding:8px 14px;
+color:white;
+border-radius:6px;
+cursor:pointer;
+}
+
+.todayHabit{
+display:flex;
+justify-content:space-between;
+padding:8px 0;
+border-bottom:1px solid #eee;
+}
+
+.toggle{
+width:22px;
+height:22px;
+accent-color:#2a9d8f;
+}
+
+.heatmap{
+display:grid;
+grid-template-rows:repeat(7,12px);
+grid-auto-flow:column;
+grid-auto-columns:12px;
+gap:3px;
+margin-top:10px;
+}
+
+.box{
+width:12px;
+height:12px;
+background:#ebedf0;
+border-radius:2px;
+}
+
+.level1{ background:#c6e48b; }
+.level2{ background:#7bc96f; }
+.level3{ background:#239a3b; }
+.level4{ background:#196127; }
+
+.smallDay{
+width:12px;
+height:12px;
+background:#ebedf0;
+border-radius:2px;
+}
+
+.smallDay.done{
+background:#239a3b;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Habit Tracker</h1>
+
+<div class="card">
+
+<input id="habitInput" placeholder="New Habit">
+
+<button onclick="addHabit()">Add Habit</button>
+
+</div>
+
+<div class="card">
+
+<h3>Today's Habits</h3>
+
+<div id="today"></div>
+
+</div>
+
+<div class="card">
+
+<h3>Overall Productivity Heatmap</h3>
+
+<div id="overallHeatmap" class="heatmap"></div>
+
+</div>
+
+<div class="card">
+
+<h3>Habit Heatmaps</h3>
+
+<div id="habitHeatmaps"></div>
+
+</div>
+
+<script>
+
+const start=new Date("2026-03-04")
+const end=new Date("2026-12-31")
+
+let dates=[]
+
+let d=new Date(start)
+
+while(d<=end){
+dates.push(new Date(d))
+d.setDate(d.getDate()+1)
+}
+
+function getHabits(){
+return JSON.parse(localStorage.getItem("habits")||"[]")
+}
+
+function addHabit(){
+
+let name=document.getElementById("habitInput").value
+
+if(!name)return
+
+let habits=getHabits()
+
+habits.push(name)
+
+localStorage.setItem("habits",JSON.stringify(habits))
+
+document.getElementById("habitInput").value=""
+
+updateAll()
+
+}
+
+function todayPanel(){
+
+let today=new Date().toISOString().slice(0,10)
+
+let container=document.getElementById("today")
+
+container.innerHTML=""
+
+getHabits().forEach(h=>{
+
+let row=document.createElement("div")
+row.className="todayHabit"
+
+let label=document.createElement("span")
+label.innerText=h
+
+let check=document.createElement("input")
+check.type="checkbox"
+check.className="toggle"
+
+let key=h+"_"+today
+
+check.checked=localStorage.getItem(key)=="true"
+
+check.onchange=function(){
+
+localStorage.setItem(key,check.checked)
+
+updateAll()
+
+}
+
+row.appendChild(label)
+row.appendChild(check)
+
+container.appendChild(row)
+
+})
+
+}
+
+function renderOverall(){
+
+let map=document.getElementById("overallHeatmap")
+
+map.innerHTML=""
+
+let habits=getHabits()
+
+dates.forEach(date=>{
+
+let completed=0
+
+habits.forEach(h=>{
+
+let key=h+"_"+date.toISOString().slice(0,10)
+
+if(localStorage.getItem(key)=="true")
+completed++
+
+})
+
+let percent=habits.length ? (completed/habits.length)*100 : 0
+
+let box=document.createElement("div")
+box.className="box"
+
+if(percent>0 && percent<=25) box.classList.add("level1")
+else if(percent>25 && percent<=50) box.classList.add("level2")
+else if(percent>50 && percent<=75) box.classList.add("level3")
+else if(percent>75) box.classList.add("level4")
+
+map.appendChild(box)
+
+})
+
+}
+
+function renderHabitHeatmaps(){
+
+let container=document.getElementById("habitHeatmaps")
+
+container.innerHTML=""
+
+getHabits().forEach(h=>{
+
+let title=document.createElement("h4")
+title.innerText=h
+
+container.appendChild(title)
+
+let grid=document.createElement("div")
+grid.className="heatmap"
+
+dates.forEach(date=>{
+
+let key=h+"_"+date.toISOString().slice(0,10)
+
+let box=document.createElement("div")
+box.className="smallDay"
+
+if(localStorage.getItem(key)=="true")
+box.classList.add("done")
+
+grid.appendChild(box)
+
+})
+
+container.appendChild(grid)
+
+})
+
+}
+
+function updateAll(){
+
+todayPanel()
+renderOverall()
+renderHabitHeatmaps()
+
+}
+
+updateAll()
+
+</script>
+
+</body>
+
+</html>
